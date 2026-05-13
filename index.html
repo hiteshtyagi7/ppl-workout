@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#0a0a0a"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="PPL Workout"/>
+  <title>PPL Workout Routine</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #0a0a0a; color: #f0f0f0; font-family: 'Rajdhani', 'Arial Black', sans-serif; min-height: 100vh; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+    /* OFFLINE BANNER */
+    #offline-banner {
+      display: none;
+      background: #1a1a00;
+      border-bottom: 1px solid #444400;
+      color: #ffff00;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-align: center;
+      padding: 6px;
+    }
+    body.offline #offline-banner { display: block; }
+
+    /* INSTALL BANNER */
+    #install-banner {
+      display: none;
+      background: #0a1a0a;
+      border-bottom: 1px solid #1a3a1a;
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #install-banner.show { display: flex; }
+    #install-banner p { font-size: 12px; color: #aaa; font-family: 'Space Mono', monospace; }
+    #install-btn {
+      background: #10B981;
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #dismiss-btn {
+      background: none;
+      border: none;
+      color: #555;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    /* HEADER */
+    #header {
+      background: linear-gradient(135deg, #111 0%, #1a1a1a 100%);
+      border-bottom: 1px solid #222;
+      padding: 28px 24px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    #header-inner { max-width: 720px; margin: 0 auto; }
+    #header-badges { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+    .badge-6day { font-family: 'Space Mono', monospace; font-size: 11px; color: #555; letter-spacing: 3px; text-transform: uppercase; }
+    #active-badge { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 2px; transition: color 0.3s; }
+    #header-title {
+      font-size: clamp(24px, 5vw, 32px);
+      font-weight: 700;
+      letter-spacing: 2px;
+      line-height: 1;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #fff 60%, var(--day-color, #FF4D4D));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      transition: background 0.3s;
+    }
+    #header-sub { color: #555; font-size: 12px; font-family: 'Space Mono', monospace; margin-top: 6px; }
+
+    /* TABS */
+    #tabs-bar {
+      background: #0d0d0d;
+      border-bottom: 1px solid #1a1a1a;
+      padding: 12px 16px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    #tabs-inner { display: flex; gap: 8px; max-width: 720px; margin: 0 auto; }
+    .day-btn {
+      flex: 1;
+      min-width: 48px;
+      padding: 10px 4px;
+      border-radius: 8px;
+      background: #181818;
+      color: #666;
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 1px solid #222;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .day-btn:hover { transform: translateY(-2px); }
+    .day-btn.active { color: #000; border: none; }
+    .day-btn .btn-label { font-size: 12px; font-family: 'Rajdhani', sans-serif; font-weight: 700; margin-bottom: 2px; }
+
+    /* CONTENT */
+    #content { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.3s ease forwards; }
+
+    /* DAY HEADER CARD */
+    #day-header-card {
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.3s, border-color 0.3s;
+    }
+    #day-label { font-size: clamp(22px, 5vw, 28px); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; transition: color 0.3s; }
+    #day-muscles { font-size: 12px; color: #777; margin-top: 4px; font-family: 'Space Mono', monospace; }
+    #day-tag { font-size: clamp(22px, 5vw, 28px); font-weight: 700; color: #333; font-family: 'Space Mono', monospace; text-align: right; }
+    #day-count { font-size: 10px; color: #444; font-family: 'Space Mono', monospace; letter-spacing: 1px; margin-top: 2px; text-align: right; }
+
+    /* SECTION LABEL */
+    .section-label {
+      font-size: 11px;
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 3px;
+      color: #444;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      padding-left: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-tag {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 9px;
+      letter-spacing: 2px;
+    }
+
+    /* EXERCISE ROWS */
+    .ex-list { display: flex; flex-direction: column; gap: 6px; }
+    .ex-row {
+      background: #141414;
+      border: 1px solid #1e1e1e;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      transition: background 0.15s;
+    }
+    .ex-row:hover { background: rgba(255,255,255,0.04); }
+    .ex-num { font-family: 'Space Mono', monospace; font-size: 11px; margin-right: 8px; transition: color 0.3s; }
+    .ex-name { font-size: clamp(14px, 3.5vw, 16px); font-weight: 600; color: #e8e8e8; letter-spacing: 0.5px; }
+    .ex-note { font-size: 11px; color: #555; margin-top: 3px; font-family: 'Space Mono', monospace; }
+    .ex-sets { font-size: 14px; font-weight: 700; font-family: 'Space Mono', monospace; text-align: right; transition: color 0.3s; }
+    .ex-sets-label { font-size: 10px; color: #444; font-family: 'Space Mono', monospace; margin-top: 1px; text-align: right; }
+
+    /* EXTRA ROWS */
+    .extra-row {
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      transition: background 0.15s;
+    }
+    .extra-row:hover { background: rgba(255,255,255,0.03); }
+    .extra-name { font-size: clamp(13px, 3.5vw, 15px); font-weight: 600; color: #ccc; letter-spacing: 0.5px; }
+    .extra-note { font-size: 11px; color: #444; margin-top: 2px; font-family: 'Space Mono', monospace; }
+    .extra-sets { font-size: 13px; font-weight: 700; font-family: 'Space Mono', monospace; text-align: right; }
+
+    /* REST + TIPS */
+    #rest-card {
+      margin-top: 24px;
+      background: #111;
+      border: 1px solid #1e1e1e;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    #rest-card .icon { font-size: 20px; }
+    #rest-label { font-size: 12px; color: #555; font-family: 'Space Mono', monospace; letter-spacing: 1px; }
+    #rest-desc { font-size: 12px; color: #333; margin-top: 3px; }
+
+    #tips-grid { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tip-card { background: #111; border: 1px solid #1a1a1a; border-radius: 10px; padding: 12px 14px; }
+    .tip-icon { font-size: 20px; margin-bottom: 4px; }
+    .tip-label { font-size: 13px; font-weight: 600; color: #aaa; }
+    .tip-desc { font-size: 10px; color: #444; margin-top: 2px; font-family: 'Space Mono', monospace; }
+  </style>
+</head>
+<body>
+
+<!-- OFFLINE BANNER -->
+<div id="offline-banner">⚡ OFFLINE MODE — ALL DATA CACHED</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <p>📲 Install app for offline use</p>
+  <button id="install-btn">INSTALL</button>
+  <button id="dismiss-btn">×</button>
+</div>
+
+<!-- HEADER -->
+<div id="header">
+  <div id="header-inner">
+    <div id="header-badges">
+      <span class="badge-6day">6-Day</span>
+      <span id="active-badge">● ACTIVE</span>
+    </div>
+    <h1 id="header-title">Push Pull Legs</h1>
+    <p id="header-sub">No deadlifts · Abs on Push & Legs · Forearms on Pull days</p>
+  </div>
+</div>
+
+<!-- TABS -->
+<div id="tabs-bar">
+  <div id="tabs-inner"></div>
+</div>
+
+<!-- CONTENT -->
+<div id="content"></div>
+
+<script>
+  const days = [
+    {
+      id: "push-a", label: "PUSH A", tag: "Mon", color: "#FF4D4D",
+      muscles: "Chest · Shoulders · Triceps", abs: true,
+      exercises: [
+        { name: "Flat Barbell Bench Press", sets: 4, reps: "5–7", note: "Main compound. Go heavy." },
+        { name: "Incline Dumbbell Press", sets: 3, reps: "8–10", note: "Upper chest focus." },
+        { name: "Cable Fly (High to Low)", sets: 3, reps: "12–15", note: "Lower chest squeeze." },
+        { name: "Overhead Press (Barbell)", sets: 4, reps: "6–8", note: "Strict form. No leg drive." },
+        { name: "Lateral Raises (Cable)", sets: 3, reps: "15–20", note: "Constant tension." },
+        { name: "Tricep Pushdown (Cable)", sets: 3, reps: "12–15", note: "Elbows locked in." },
+        { name: "Overhead Tricep Extension", sets: 3, reps: "10–12", note: "Long head stretch." },
+      ],
+      extra: [
+        { name: "Cable Crunches", sets: 3, reps: "15–20", note: "Abs" },
+        { name: "Hanging Leg Raises", sets: 3, reps: "12–15", note: "Abs" },
+        { name: "Plank", sets: 3, reps: "45–60s", note: "Abs" },
+      ],
+    },
+    {
+      id: "pull-a", label: "PULL A", tag: "Tue", color: "#3B82F6",
+      muscles: "Back · Biceps · Rear Delts", abs: false,
+      exercises: [
+        { name: "Weighted Pull-Ups", sets: 4, reps: "5–8", note: "Full ROM. Dead hang at bottom." },
+        { name: "Barbell Row", sets: 4, reps: "6–8", note: "Chest to bar. Controlled descent." },
+        { name: "Lat Pulldown (Wide)", sets: 3, reps: "10–12", note: "Squeeze lats at bottom." },
+        { name: "Face Pulls (Cable)", sets: 3, reps: "15–20", note: "Rear delts + rotator cuff." },
+        { name: "Barbell Curl", sets: 3, reps: "8–10", note: "No swinging. You know the drill." },
+        { name: "Hammer Curl", sets: 3, reps: "10–12", note: "Brachialis + brachioradialis." },
+      ],
+      extra: [
+        { name: "Wrist Curls (Barbell)", sets: 3, reps: "15–20", note: "Forearms" },
+        { name: "Reverse Wrist Curls", sets: 3, reps: "15–20", note: "Forearms" },
+        { name: "Dead Hangs", sets: 3, reps: "30–45s", note: "Forearms/grip" },
+      ],
+    },
+    {
+      id: "legs-a", label: "LEGS A", tag: "Wed", color: "#FBBF24",
+      muscles: "Quads · Hamstrings · Calves", abs: true,
+      exercises: [
+        { name: "Barbell Back Squat", sets: 4, reps: "5–7", note: "King of leg exercises. Respect it." },
+        { name: "Romanian Deadlift", sets: 3, reps: "8–10", note: "Hamstring stretch. Hinge properly." },
+        { name: "Leg Press", sets: 3, reps: "10–12", note: "High foot placement = more glutes." },
+        { name: "Leg Curl (Machine)", sets: 3, reps: "12–15", note: "Both legs, then isolate if needed." },
+        { name: "Leg Extension", sets: 3, reps: "12–15", note: "Quad finisher. Slow eccentric." },
+        { name: "Standing Calf Raises", sets: 4, reps: "12–15", note: "Full ROM. Don't bounce." },
+      ],
+      extra: [
+        { name: "Cable Crunches", sets: 3, reps: "15–20", note: "Abs" },
+        { name: "Plank", sets: 3, reps: "45–60s", note: "Abs" },
+      ],
+    },
+    {
+      id: "push-b", label: "PUSH B", tag: "Thu", color: "#FF8C00",
+      muscles: "Chest · Shoulders · Triceps", abs: false,
+      exercises: [
+        { name: "Incline Barbell Press", sets: 4, reps: "6–8", note: "Upper chest dominant." },
+        { name: "Flat Dumbbell Press", sets: 3, reps: "8–10", note: "Wider ROM than barbell." },
+        { name: "Pec Dec Fly (Machine)", sets: 3, reps: "12–15", note: "Lower chest squeeze. Don't rush the reps." },
+        { name: "Dumbbell Shoulder Press", sets: 3, reps: "8–10", note: "More range of motion." },
+        { name: "Cable Fly (Low to High)", sets: 3, reps: "12–15", note: "Upper chest squeeze." },
+        { name: "Tricep Dips (Weighted)", sets: 3, reps: "8–10", note: "Lean slightly forward." },
+        { name: "Lateral Raises (Dumbbell)", sets: 3, reps: "12–15", note: "Slight body lean trick." },
+      ],
+      extra: [
+        { name: "Wrist Curls (Barbell)", sets: 3, reps: "15–20", note: "Forearms" },
+        { name: "Plate Pinches", sets: 3, reps: "30–40s", note: "Forearms/grip" },
+      ],
+    },
+    {
+      id: "pull-b", label: "PULL B", tag: "Fri", color: "#A855F7",
+      muscles: "Back · Biceps · Rear Delts", abs: true,
+      exercises: [
+        { name: "Cable Row (Seated)", sets: 4, reps: "8–10", note: "Squeeze shoulder blades." },
+        { name: "T-Bar Row", sets: 3, reps: "8–10", note: "Chest supported if possible." },
+        { name: "Single-Arm Dumbbell Row", sets: 3, reps: "10–12", note: "Full stretch at bottom." },
+        { name: "Straight Arm Pulldown", sets: 3, reps: "12–15", note: "Lat isolation. Underrated." },
+        { name: "Incline Dumbbell Curl", sets: 3, reps: "10–12", note: "Long head bicep stretch." },
+        { name: "Rear Delt Fly (Machine/Cable)", sets: 3, reps: "15–20", note: "Light weight, feel it." },
+      ],
+      extra: [
+        { name: "Cable Crunches", sets: 3, reps: "15–20", note: "Abs" },
+        { name: "Plank", sets: 3, reps: "45–60s", note: "Abs" },
+      ],
+    },
+    {
+      id: "legs-b", label: "LEGS B", tag: "Sat", color: "#10B981",
+      muscles: "Glutes · Hamstrings · Quads · Calves", abs: false,
+      exercises: [
+        { name: "Bulgarian Split Squat", sets: 4, reps: "8–10/leg", note: "Most hated but most effective." },
+        { name: "Hip Thrust (Barbell)", sets: 4, reps: "10–12", note: "Glute focus. Pause at top." },
+        { name: "Hack Squat", sets: 3, reps: "10–12", note: "Quad destroyer." },
+        { name: "Nordic Hamstring Curl", sets: 3, reps: "6–10", note: "Or machine curl if unavailable." },
+        { name: "Walking Lunges", sets: 3, reps: "12/leg", note: "Feel that glute stretch." },
+        { name: "Seated Calf Raises", sets: 4, reps: "15–20", note: "Soleus focus." },
+      ],
+      extra: [
+        { name: "Wrist Curls (Dumbbell)", sets: 3, reps: "15–20", note: "Forearms" },
+        { name: "Dead Hangs", sets: 3, reps: "30–45s", note: "Forearms/grip" },
+      ],
+    },
+  ];
+
+  let activeId = "push-a";
+
+  function hex(color, alpha) {
+    return color + Math.round(alpha * 255).toString(16).padStart(2, '0');
+  }
+
+  function renderTabs() {
+    const container = document.getElementById('tabs-inner');
+    container.innerHTML = '';
+    days.forEach(d => {
+      const btn = document.createElement('button');
+      btn.className = 'day-btn' + (d.id === activeId ? ' active' : '');
+      btn.innerHTML = `<div class="btn-label">${d.label.split(' ')[0]}</div>${d.tag}`;
+      if (d.id === activeId) btn.style.background = d.color;
+      btn.addEventListener('click', () => { activeId = d.id; renderTabs(); renderContent(); });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderContent() {
+    const day = days.find(d => d.id === activeId);
+    const c = day.color;
+    const isAbs = day.abs;
+    const extraColor = isAbs ? '#FF4D4D' : '#4DA6FF';
+
+    document.getElementById('active-badge').style.color = c;
+    document.getElementById('header-title').style.background = `linear-gradient(90deg, #fff 60%, ${c})`;
+    document.getElementById('header-title').style.webkitBackgroundClip = 'text';
+    document.getElementById('header-title').style.backgroundClip = 'text';
+
+    const content = document.getElementById('content');
+    content.innerHTML = '';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'fade-in';
+
+    const dhc = document.createElement('div');
+    dhc.id = 'day-header-card';
+    dhc.style.background = `linear-gradient(135deg, ${hex(c, 0.094)}, #141414)`;
+    dhc.style.border = `1px solid ${hex(c, 0.2)}`;
+    dhc.innerHTML = `
+      <div>
+        <div id="day-label" style="color:${c}">${day.label}</div>
+        <div id="day-muscles">${day.muscles}</div>
+      </div>
+      <div>
+        <div id="day-tag">${day.tag.toUpperCase()}</div>
+        <div id="day-count">${day.exercises.length} EXERCISES</div>
+      </div>
+    `;
+    wrapper.appendChild(dhc);
+
+    const mainSection = document.createElement('div');
+    mainSection.style.marginBottom = '8px';
+    mainSection.innerHTML = `<div class="section-label">Main Workout</div>`;
+    const exList = document.createElement('div');
+    exList.className = 'ex-list';
+    day.exercises.forEach((ex, i) => {
+      const row = document.createElement('div');
+      row.className = 'ex-row';
+      row.innerHTML = `
+        <div>
+          <div class="ex-name"><span class="ex-num" style="color:${c}">${String(i+1).padStart(2,'0')}</span>${ex.name}</div>
+          <div class="ex-note">${ex.note}</div>
+        </div>
+        <div>
+          <div class="ex-sets" style="color:${c}">${ex.sets}×${ex.reps}</div>
+          <div class="ex-sets-label">sets×reps</div>
+        </div>
+      `;
+      exList.appendChild(row);
+    });
+    mainSection.appendChild(exList);
+    wrapper.appendChild(mainSection);
+
+    const extraSection = document.createElement('div');
+    extraSection.style.marginTop = '20px';
+    extraSection.innerHTML = `
+      <div class="section-label">
+        ${isAbs ? 'Abs Training' : 'Forearms Training'}
+        <span class="section-tag" style="background:${hex(extraColor,0.13)};color:${extraColor};border:1px solid ${hex(extraColor,0.27)}">${isAbs ? 'CORE' : 'GRIP'}</span>
+      </div>
+    `;
+    const extraList = document.createElement('div');
+    extraList.className = 'ex-list';
+    day.extra.forEach(ex => {
+      const row = document.createElement('div');
+      row.className = 'extra-row';
+      row.style.background = '#111';
+      row.style.border = `1px solid ${hex(extraColor, 0.13)}`;
+      row.innerHTML = `
+        <div>
+          <div class="extra-name">${ex.name}</div>
+          <div class="extra-note">${ex.note}</div>
+        </div>
+        <div>
+          <div class="extra-sets" style="color:${extraColor}">${ex.sets}×${ex.reps}</div>
+        </div>
+      `;
+      extraList.appendChild(row);
+    });
+    extraSection.appendChild(extraList);
+    wrapper.appendChild(extraSection);
+
+    wrapper.innerHTML += `
+      <div id="rest-card">
+        <span class="icon">😴</span>
+        <div>
+          <div id="rest-label">SUNDAY — REST / ACTIVE RECOVERY</div>
+          <div id="rest-desc">Light walk, stretching, or do literally nothing. You earned it.</div>
+        </div>
+      </div>
+    `;
+
+    const tips = [
+      { icon: "📈", label: "Progressive Overload", desc: "Add weight or reps every week" },
+      { icon: "⏱", label: "Rest Between Sets", desc: "2–3 min compounds, 60s isolation" },
+      { icon: "💧", label: "Hydration", desc: "3–4L water daily minimum" },
+      { icon: "🍳", label: "Protein", desc: "120–130g/day, you already know" },
+    ];
+    const tipsGrid = document.createElement('div');
+    tipsGrid.id = 'tips-grid';
+    tips.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'tip-card';
+      card.innerHTML = `<div class="tip-icon">${t.icon}</div><div class="tip-label">${t.label}</div><div class="tip-desc">${t.desc}</div>`;
+      tipsGrid.appendChild(card);
+    });
+    wrapper.appendChild(tipsGrid);
+    content.appendChild(wrapper);
+  }
+
+  renderTabs();
+  renderContent();
+
+  // OFFLINE DETECTION
+  function updateOnlineStatus() {
+    document.body.classList.toggle('offline', !navigator.onLine);
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
+
+  // PWA INSTALL PROMPT
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('install-banner').classList.add('show');
+  });
+  document.getElementById('install-btn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('install-banner').classList.remove('show');
+  });
+  document.getElementById('dismiss-btn').addEventListener('click', () => {
+    document.getElementById('install-banner').classList.remove('show');
+  });
+
+  // REGISTER SERVICE WORKER
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(err => console.log('SW error:', err));
+  }
+</script>
+</body>
+</html>
